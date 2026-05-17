@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Secure AI & MLOps Risk Matrix</title>
+    <!-- Tailwind CSS for high-end modern layout & utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js for lightweight, lightning-fast client-side interactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts: Inter and Fira Code for a crisp, technical look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1329;
+            color: #f8fafc;
+        }
+        /* Custom scrollbars for a refined interface look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* Modern Glassmorphism panel styles */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        /* Pulse and glow animations for interactive feedback */
+        .neon-glow-indigo {
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+        }
+        .neon-glow-teal {
+            box-shadow: 0 0 20px rgba(20, 184, 166, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden" 
+      x-data="riskMatrixApp()" 
+      x-init="init()">
+
+    <!-- Decorative background elements -->
+    <div class="absolute top-0 left-1/4 w-[500px] h-[500px] bg-indigo-900/10 rounded-full blur-[120px] pointer-events-none"></div>
+    <div class="absolute bottom-10 right-1/4 w-[600px] h-[600px] bg-teal-900/10 rounded-full blur-[150px] pointer-events-none"></div>
+
+    <div class="max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-8 relative z-10 flex flex-col min-h-screen">
+        
+        <!-- HEADER -->
+        <header class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pb-6 border-b border-slate-800">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded">
+                        Enterprise AI Security Center
+                    </span>
+                    <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-teal-500/10 text-teal-400 border border-teal-500/20 rounded">
+                        v2.4 Active
+                    </span>
+                </div>
+                <h1 class="text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-indigo-500"></i> AI & MLOps Risk Control Matrix
+                </h1>
+                <p class="text-slate-400 mt-1 max-w-2xl text-sm leading-relaxed">
+                    A unified interactive catalog mapping GenAI and classic Machine Learning vulnerabilities against security mechanisms from <strong class="text-slate-200">Google SAIF</strong>, <strong class="text-slate-200">NIST AI RMF</strong>, and <strong class="text-slate-200">OWASP Top 10 Frameworks</strong>.
+                </p>
+            </div>
+            
+            <!-- Quick Stats Counters -->
+            <div class="flex items-center gap-4 bg-slate-900/40 p-3 rounded-xl border border-slate-800/80 self-stretch md:self-auto">
+                <div class="px-4 border-r border-slate-800">
+                    <p class="text-xs text-slate-500 font-medium uppercase">LLM Risks</p>
+                    <p class="text-2xl font-bold text-indigo-400" x-text="llmRisks.length"></p>
+                </div>
+                <div class="px-4 border-r border-slate-800">
+                    <p class="text-xs text-slate-500 font-medium uppercase">MLOps Risks</p>
+                    <p class="text-2xl font-bold text-teal-400" x-text="mlopsRisks.length"></p>
+                </div>
+                <div class="px-4">
+                    <p class="text-xs text-slate-500 font-medium uppercase">Total Mappings</p>
+                    <p class="text-2xl font-bold text-emerald-400" x-text="getTotalMappingsCount()"></p>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTROLS & FILTERING PORTAL -->
+        <div class="glass-panel p-4 rounded-xl border border-slate-800 mb-6 flex flex-col lg:flex-row gap-4 items-center justify-between">
+            
+            <!-- Tab Controls -->
+            <div class="flex bg-slate-950/60 p-1.5 rounded-lg border border-slate-800/80 w-full lg:w-auto">
+                <button @click="activeTab = 'llm'; resetSelections()" 
+                        :class="activeTab === 'llm' ? 'bg-indigo-600/95 text-white shadow-lg neon-glow-indigo' : 'text-slate-400 hover:text-slate-200'"
+                        class="flex-1 lg:flex-none px-5 py-2.5 rounded-md text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-brain text-xs"></i> LLM Security Core
+                </button>
+                <button @click="activeTab = 'mlops'; resetSelections()" 
+                        :class="activeTab === 'mlops' ? 'bg-teal-600/95 text-white shadow-lg neon-glow-teal' : 'text-slate-400 hover:text-slate-200'"
+                        class="flex-1 lg:flex-none px-5 py-2.5 rounded-md text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-gears text-xs"></i> MLOps Pipeline Risks
+                </button>
+                <button @click="activeTab = 'frameworks'; resetSelections()" 
+                        :class="activeTab === 'frameworks' ? 'bg-slate-700 text-white shadow-lg' : 'text-slate-400 hover:text-slate-200'"
+                        class="flex-1 lg:flex-none px-5 py-2.5 rounded-md text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-book-bookmark text-xs"></i> Framework Directory
+                </button>
+            </div>
+
+            <!-- Global Risk Filters -->
+            <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end" x-show="activeTab !== 'frameworks'">
+                
+                <!-- Search -->
+                <div class="relative w-full sm:w-64">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    </span>
+                    <input type="text" 
+                           x-model="searchQuery" 
+                           placeholder="Search risks, tags, or IDs..." 
+                           class="w-full bg-slate-950/80 text-sm text-slate-100 placeholder-slate-500 pl-9 pr-4 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all">
+                </div>
+
+                <!-- Severity Filter -->
+                <div class="relative">
+                    <select x-model="selectedSeverity" 
+                            class="bg-slate-950/80 text-xs text-slate-300 py-2.5 pl-3 pr-8 rounded-lg border border-slate-800 focus:outline-none focus:border-indigo-500 appearance-none cursor-pointer">
+                        <option value="all">Severity: All Levels</option>
+                        <option value="Critical" class="text-rose-400">Critical Only</option>
+                        <option value="High" class="text-amber-400">High & Up</option>
+                        <option value="Medium" class="text-yellow-400">Medium & Up</option>
+                    </select>
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500 text-[10px]">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </span>
+                </div>
+
+                <!-- Stage Filter -->
+                <div class="relative">
+                    <select x-model="selectedStage" 
+                            class="bg-slate-950/80 text-xs text-slate-300 py-2.5 pl-3 pr-8 rounded-lg border border-slate-800 focus:outline-none focus:border-indigo-500 appearance-none cursor-pointer">
+                        <option value="all">Lifecycle Stage: All</option>
+                        <option value="Design">Design Phase</option>
+                        <option value="Training">Training & Fine-Tuning</option>
+                        <option value="Registry">Model Registry</option>
+                        <option value="Inference">Inference & Deployment</option>
+                        <option value="Monitoring">Monitoring & Ops</option>
+                    </select>
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500 text-[10px]">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </span>
+                </div>
+
+                <!-- Reset Button -->
+                <button @click="resetFilters()" 
+                        class="text-xs text-slate-400 hover:text-white px-3 py-2.5 rounded border border-slate-800 hover:bg-slate-800/40 transition">
+                    Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="flex-grow grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            
+            <!-- VIEW 1 & 2: INTERACTIVE RISK MATRICES -->
+            <div class="xl:col-span-8 flex flex-col gap-4" x-show="activeTab !== 'frameworks'">
+                
+                <!-- Helper Info Banner -->
+                <div class="bg-indigo-950/30 border border-indigo-800/30 rounded-lg p-3 text-xs text-slate-300 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-indigo-400 text-sm"></i>
+                    <span><strong>Interactivity Tip:</strong> Click any risk card to open its mitigation matrix, or hover over matrix badges to highlight framework intersections.</span>
+                </div>
+
+                <!-- Table Container -->
+                <div class="glass-panel rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-950/80 text-xs text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                                    <th class="py-4 px-4 font-semibold">Identified Risk</th>
+                                    <th class="py-4 px-3 font-semibold text-center w-24">Severity</th>
+                                    <th class="py-4 px-3 font-semibold text-center">Google SAIF Controls</th>
+                                    <th class="py-4 px-3 font-semibold text-center">NIST AI RMF Controls</th>
+                                    <th class="py-4 px-3 font-semibold text-center">OWASP Controls</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/60 text-sm">
+                                <template x-for="risk in getFilteredRisks()" :key="risk.id">
+                                    <tr @click="selectRisk(risk)" 
+                                        :class="selectedRisk && selectedRisk.id === risk.id ? (activeTab === 'llm' ? 'bg-indigo-950/20 border-l-2 border-l-indigo-500' : 'bg-teal-950/20 border-l-2 border-l-teal-500') : 'hover:bg-slate-900/30 hover:border-l-2 hover:border-l-slate-700'"
+                                        class="cursor-pointer transition-all border-l-2 border-l-transparent">
+                                        
+                                        <!-- Risk Metadata -->
+                                        <td class="py-4 px-4 max-w-sm">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="text-xs font-mono px-1.5 py-0.5 rounded font-bold"
+                                                      :class="activeTab === 'llm' ? 'bg-indigo-900/40 text-indigo-300 border border-indigo-800/50' : 'bg-teal-900/40 text-teal-300 border border-teal-800/50'"
+                                                      x-text="risk.id"></span>
+                                                <span class="text-xs bg-slate-800/80 text-slate-400 px-2 py-0.5 rounded" x-text="risk.lifecycle"></span>
+                                            </div>
+                                            <div class="font-bold text-white tracking-wide" x-text="risk.name"></div>
+                                            <div class="text-xs text-slate-400 line-clamp-1 mt-1" x-text="risk.description"></div>
+                                        </td>
+                                        
+                                        <!-- Severity -->
+                                        <td class="py-4 px-3 text-center">
+                                            <span :class="getSeverityBadgeClass(risk.severity)"
+                                                  class="inline-block text-xs font-semibold px-2 py-1 rounded"
+                                                  x-text="risk.severity"></span>
+                                        </td>
+                                        
+                                        <!-- Google SAIF Connections -->
+                                        <td class="py-4 px-3">
+                                            <div class="flex gap-1 justify-center">
+                                                <template x-for="saifId in ['SP1', 'SP2', 'SP3', 'SP4', 'SP5', 'SP6']">
+                                                    <span @mouseenter="hoverControl = saifId" @mouseleave="hoverControl = null"
+                                                          :class="hasControlMapping(risk, 'saif', saifId) ? (hoverControl === saifId ? 'bg-indigo-500 text-white border-indigo-400 scale-110' : 'bg-indigo-950/60 text-indigo-300 border-indigo-800/80') : 'bg-slate-950 text-slate-700 border-slate-900 opacity-30'"
+                                                          class="w-8 h-8 rounded border flex items-center justify-center text-[10px] font-mono font-bold transition-all cursor-help"
+                                                          :title="getControlTitle('saif', saifId)">
+                                                        <span x-text="saifId"></span>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </td>
+                                        
+                                        <!-- NIST Connections -->
+                                        <td class="py-4 px-3">
+                                            <div class="flex gap-1 justify-center">
+                                                <template x-for="nistId in ['GV', 'MP', 'ME', 'MG']">
+                                                    <span @mouseenter="hoverControl = nistId" @mouseleave="hoverControl = null"
+                                                          :class="hasControlMapping(risk, 'nist', nistId) ? (hoverControl === nistId ? 'bg-emerald-500 text-slate-950 border-emerald-400 scale-110' : 'bg-emerald-950/60 text-emerald-300 border-emerald-800/80') : 'bg-slate-950 text-slate-700 border-slate-900 opacity-30'"
+                                                          class="w-8 h-8 rounded border flex items-center justify-center text-[10px] font-mono font-bold transition-all cursor-help"
+                                                          :title="getControlTitle('nist', nistId)">
+                                                        <span x-text="nistId"></span>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </td>
+                                        
+                                        <!-- OWASP Connections -->
+                                        <td class="py-4 px-3">
+                                            <div class="flex flex-wrap gap-1 max-w-[150px] mx-auto justify-center">
+                                                <template x-for="owaspItem in getOwaspControlsForActiveTab()">
+                                                    <span @mouseenter="hoverControl = owaspItem" @mouseleave="hoverControl = null"
+                                                          :class="hasControlMapping(risk, 'owasp', owaspItem) ? (hoverControl === owaspItem ? 'bg-teal-500 text-slate-950 border-teal-400 scale-110' : 'bg-teal-950/60 text-teal-300 border-teal-800/80') : 'bg-slate-950 text-slate-700 border-slate-900 opacity-30'"
+                                                          class="w-9 h-7 rounded border flex items-center justify-center text-[9px] font-mono font-bold transition-all cursor-help"
+                                                          :title="getControlTitle('owasp', owaspItem)">
+                                                        <span x-text="owaspItem"></span>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </td>
+
+                                    </tr>
+                                </template>
+                                <tr x-show="getFilteredRisks().length === 0">
+                                    <td colspan="5" class="py-12 text-center text-slate-500 font-medium">
+                                        <i class="fa-regular fa-folder-open text-3xl mb-3 block"></i>
+                                        No risks match the current criteria. Try adjusting filters.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: COMPREHENSIVE FRAMEWORK DIRECTORY -->
+            <div class="xl:col-span-8 space-y-6" x-show="activeTab === 'frameworks'">
+                
+                <!-- Google SAIF Core Principles -->
+                <div class="glass-panel p-6 rounded-xl border border-slate-800">
+                    <h3 class="text-lg font-bold text-indigo-400 flex items-center gap-2 mb-4">
+                        <i class="fa-brands fa-google"></i> Google Secure AI Framework (SAIF)
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <template x-for="(desc, code) in frameworksData.saif" :key="code">
+                            <div class="bg-slate-900/60 p-4 rounded-lg border border-slate-800 flex gap-3">
+                                <span class="bg-indigo-900/40 border border-indigo-700/50 text-indigo-300 w-10 h-10 rounded font-mono font-bold text-sm flex items-center justify-center shrink-0" x-text="code"></span>
+                                <div>
+                                    <h4 class="text-sm font-semibold text-white" x-text="desc.title"></h4>
+                                    <p class="text-xs text-slate-400 mt-1" x-text="desc.description"></p>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- NIST AI RMF -->
+                <div class="glass-panel p-6 rounded-xl border border-slate-800">
+                    <h3 class="text-lg font-bold text-emerald-400 flex items-center gap-2 mb-4">
+                        <i class="fa-solid fa-server"></i> NIST AI Risk Management Framework Functions
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <template x-for="(desc, code) in frameworksData.nist" :key="code">
+                            <div class="bg-slate-900/60 p-4 rounded-lg border border-slate-800 flex gap-3 flex-col justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="bg-emerald-900/40 border border-emerald-700/50 text-emerald-300 w-10 h-10 rounded font-mono font-bold text-sm flex items-center justify-center shrink-0" x-text="code"></span>
+                                    <h4 class="text-sm font-bold text-white uppercase" x-text="desc.title"></h4>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-2 flex-grow" x-text="desc.description"></p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- OWASP Control Listings -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- LLM Controls -->
+                    <div class="glass-panel p-6 rounded-xl border border-slate-800">
+                        <h3 class="text-md font-bold text-teal-400 flex items-center gap-2 mb-4">
+                            <i class="fa-solid fa-layer-group"></i> OWASP Top 10 for LLM Applications
+                        </h3>
+                        <div class="space-y-3 max-h-[350px] overflow-y-auto pr-2">
+                            <template x-for="(desc, code) in frameworksData.owaspLlm" :key="code">
+                                <div class="bg-slate-900/40 p-3 rounded border border-slate-800 flex gap-2">
+                                    <span class="font-mono text-xs font-bold text-teal-300 shrink-0" x-text="code"></span>
+                                    <div>
+                                        <h5 class="text-xs font-bold text-white" x-text="desc.title"></h5>
+                                        <p class="text-[11px] text-slate-400" x-text="desc.description"></p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- MLOps Controls -->
+                    <div class="glass-panel p-6 rounded-xl border border-slate-800">
+                        <h3 class="text-md font-bold text-teal-400 flex items-center gap-2 mb-4">
+                            <i class="fa-solid fa-microchip"></i> OWASP Machine Learning Top 10
+                        </h3>
+                        <div class="space-y-3 max-h-[350px] overflow-y-auto pr-2">
+                            <template x-for="(desc, code) in frameworksData.owaspMl" :key="code">
+                                <div class="bg-slate-900/40 p-3 rounded border border-slate-800 flex gap-2">
+                                    <span class="font-mono text-xs font-bold text-teal-300 shrink-0" x-text="code"></span>
+                                    <div>
+                                        <h5 class="text-xs font-bold text-white" x-text="desc.title"></h5>
+                                        <p class="text-[11px] text-slate-400" x-text="desc.description"></p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DETAILED CONTROL SIDEBAR PANEL -->
+            <div class="xl:col-span-4 sticky top-6">
+                
+                <!-- Empty/Fallback State -->
+                <div x-show="!selectedRisk" 
+                     class="glass-panel p-8 rounded-xl border border-slate-800 text-center text-slate-400 min-h-[400px] flex flex-col justify-center items-center">
+                    <i class="fa-solid fa-circle-nodes text-4xl mb-4 text-slate-600 animate-pulse"></i>
+                    <h3 class="text-lg font-bold text-white mb-2">No Risk Selected</h3>
+                    <p class="text-sm text-slate-400 max-w-xs mx-auto">
+                        Select a specific risk from the matrix to inspect active control frameworks, technical mitigations, and compliance references.
+                    </p>
+                </div>
+
+                <!-- Populated Sidebar Detail Panel -->
+                <div x-show="selectedRisk" 
+                     x-transition:enter="transition ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-4"
+                     x-transition:enter-end="opacity-100 translate-y-0"
+                     class="glass-panel rounded-xl border border-slate-800 overflow-hidden shadow-2xl relative">
+                    
+                    <!-- Decorative header strip -->
+                    <div class="h-1.5 w-full" :class="activeTab === 'llm' ? 'bg-indigo-600' : 'bg-teal-600'"></div>
+                    
+                    <div class="p-6">
+                        <!-- Top Meta Header -->
+                        <div class="flex justify-between items-start gap-4 mb-4">
+                            <div>
+                                <span class="font-mono text-xs px-2.5 py-1 rounded-md font-bold"
+                                      :class="activeTab === 'llm' ? 'bg-indigo-900/40 text-indigo-300 border border-indigo-800' : 'bg-teal-900/40 text-teal-300 border border-teal-800'"
+                                      x-text="selectedRisk?.id"></span>
+                                <span class="text-xs text-slate-400 px-2 py-1 ml-1 bg-slate-800 rounded font-medium" x-text="selectedRisk?.lifecycle"></span>
+                            </div>
+                            <button @click="resetSelections()" class="text-slate-500 hover:text-white transition">
+                                <i class="fa-solid fa-xmark text-lg"></i>
+                            </button>
+                        </div>
+
+                        <!-- Risk Name & Description -->
+                        <h3 class="text-xl font-extrabold text-white tracking-wide mb-2" x-text="selectedRisk?.name"></h3>
+                        <p class="text-slate-300 text-xs leading-relaxed mb-4" x-text="selectedRisk?.description"></p>
+
+                        <!-- Impact Section -->
+                        <div class="bg-rose-950/20 border border-rose-800/30 p-3 rounded-lg mb-6 flex items-start gap-2">
+                            <i class="fa-solid fa-circle-exclamation text-rose-500 text-sm mt-0.5"></i>
+                            <div>
+                                <h4 class="text-xs font-bold text-rose-400 uppercase">Impact Boundary</h4>
+                                <p class="text-[11px] text-slate-300 mt-1" x-text="selectedRisk?.impact"></p>
+                            </div>
+                        </div>
+
+                        <!-- Mapping Matrix Section -->
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2 mb-4">
+                            Active Framework Mitigations
+                        </h4>
+
+                        <!-- MAPPED CONTROLS DETAILS -->
+                        <div class="space-y-4 max-h-[380px] overflow-y-auto pr-1">
+                            
+                            <!-- SAIF Mapping -->
+                            <div class="space-y-2">
+                                <h5 class="text-xs font-bold text-indigo-400 flex items-center gap-1">
+                                    <i class="fa-brands fa-google text-[10px]"></i> SAIF Implementations
+                                </h5>
+                                <template x-for="saif in selectedRisk?.saif">
+                                    <div class="bg-slate-900/70 p-3 rounded border border-slate-800 flex gap-2">
+                                        <span class="font-mono font-bold text-xs bg-indigo-950/60 border border-indigo-800 text-indigo-300 h-6 px-1.5 rounded flex items-center justify-center shrink-0" x-text="saif.code"></span>
+                                        <div>
+                                            <p class="text-xs font-bold text-white" x-text="saif.title"></p>
+                                            <p class="text-[11px] text-slate-400 mt-0.5" x-text="saif.implementation"></p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <!-- NIST Mapping -->
+                            <div class="space-y-2 pt-2 border-t border-slate-800/60">
+                                <h5 class="text-xs font-bold text-emerald-400 flex items-center gap-1">
+                                    <i class="fa-solid fa-fingerprint text-[10px]"></i> NIST AI RMF Directives
+                                </h5>
+                                <template x-for="nist in selectedRisk?.nist">
+                                    <div class="bg-slate-900/70 p-3 rounded border border-slate-800 flex gap-2">
+                                        <span class="font-mono font-bold text-xs bg-emerald-950/60 border border-emerald-800 text-emerald-300 h-6 px-1.5 rounded flex items-center justify-center shrink-0" x-text="nist.code"></span>
+                                        <div>
+                                            <p class="text-xs font-bold text-white" x-text="nist.title"></p>
+                                            <p class="text-[11px] text-slate-400 mt-0.5" x-text="nist.implementation"></p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <!-- OWASP Mapping -->
+                            <div class="space-y-2 pt-2 border-t border-slate-800/60">
+                                <h5 class="text-xs font-bold text-teal-400 flex items-center gap-1">
+                                    <i class="fa-solid fa-code text-[10px]"></i> OWASP Mapping & Vulnerability Refs
+                                </h5>
+                                <template x-for="owasp in selectedRisk?.owasp">
+                                    <div class="bg-slate-900/70 p-3 rounded border border-slate-800 flex gap-2">
+                                        <span class="font-mono font-bold text-xs bg-teal-950/60 border border-teal-800 text-teal-300 h-6 px-1.5 rounded flex items-center justify-center shrink-0" x-text="owasp.code"></span>
+                                        <div>
+                                            <p class="text-xs font-bold text-white" x-text="owasp.title"></p>
+                                            <p class="text-[11px] text-slate-400 mt-0.5" x-text="owasp.implementation"></p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                        </div>
+
+                        <!-- Technical Reference Payload -->
+                        <div class="mt-4 pt-4 border-t border-slate-800 flex gap-2">
+                            <button @click="triggerCodeDemo()" 
+                                    class="w-full text-xs bg-slate-800 hover:bg-indigo-600 hover:text-white transition-all text-slate-200 py-2 rounded font-semibold flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-terminal"></i> Show Technical Fix Outline
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+
+        <!-- Dynamic Technical Action Sheet Overlay (Console/Code Block Modal) -->
+        <div x-show="showConsole" 
+             class="fixed inset-0 bg-slate-950/80 backdrop-filter backdrop-blur-sm flex items-center justify-center p-4 z-50"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100"
+             style="display: none;">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full p-6 shadow-2xl relative">
+                <button @click="showConsole = false" class="absolute top-4 right-4 text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+                <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
+                    <i class="fa-solid fa-code text-indigo-400"></i> Code-Level Control Guide
+                </h3>
+                <p class="text-xs text-slate-400 mb-4">
+                    Architectural and security configuration implementation sample for mapping <strong x-text="selectedRisk?.id"></strong>.
+                </p>
+                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 font-mono text-xs text-emerald-400 overflow-x-auto max-h-[300px]">
+                    <pre><code x-text="getImplementationFixCode()"></code></pre>
+                </div>
+                <div class="mt-4 flex justify-end gap-2 text-xs">
+                    <button @click="showConsole = false" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded transition">
+                        Understood
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <footer class="mt-12 pt-6 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500">
+            <p>© 2026 AI Security Council. Independent compliance evaluation tool.</p>
+            <div class="flex gap-4">
+                <a href="#" class="hover:text-slate-300 transition">Google SAIF Guide</a>
+                <a href="#" class="hover:text-slate-300 transition">NIST AI RMF Playbook</a>
+                <a href="#" class="hover:text-slate-300 transition">OWASP AI Project</a>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Application Script Data Definitions -->
+    <script>
+        function riskMatrixApp() {
+            return {
+                activeTab: 'llm',
+                searchQuery: '',
+                selectedSeverity: 'all',
+                selectedStage: 'all',
+                selectedRisk: null,
+                hoverControl: null,
+                showConsole: false,
+
+                init() {
+                    // Preselect first risk on initial load to make UI active
+                    this.selectedRisk = this.llmRisks[0];
+                },
+
+                resetSelections() {
+                    this.selectedRisk = this.activeTab === 'llm' ? this.llmRisks[0] : (this.activeTab === 'mlops' ? this.mlopsRisks[0] : null);
+                    this.hoverControl = null;
+                },
+
+                resetFilters() {
+                    this.searchQuery = '';
+                    this.selectedSeverity = 'all';
+                    this.selectedStage = 'all';
+                    this.resetSelections();
+                },
+
+                selectRisk(risk) {
+                    this.selectedRisk = risk;
+                },
+
+                triggerCodeDemo() {
+                    this.showConsole = true;
+                },
+
+                getOwaspControlsForActiveTab() {
+                    if (this.activeTab === 'llm') {
+                        return ['LLM01', 'LLM02', 'LLM03', 'LLM04', 'LLM05', 'LLM06', 'LLM07', 'LLM08', 'LLM09', 'LLM10'];
+                    } else {
+                        return ['ML01', 'ML02', 'ML03', 'ML04', 'ML05', 'ML06', 'ML07', 'ML08', 'ML09', 'ML10'];
+                    }
+                },
+
+                getFilteredRisks() {
+                    const activeSet = this.activeTab === 'llm' ? this.llmRisks : this.mlopsRisks;
+                    return activeSet.filter(risk => {
+                        // Search matching
+                        const matchesSearch = this.searchQuery === '' || 
+                            risk.name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                            risk.id.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                            risk.description.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                            risk.lifecycle.toLowerCase().includes(this.searchQuery.toLowerCase());
+
+                        // Severity evaluation
+                        let matchesSeverity = true;
+                        if (this.selectedSeverity !== 'all') {
+                            const scores = { 'Medium': 1, 'High': 2, 'Critical': 3 };
+                            const filterVal = scores[this.selectedSeverity] || 0;
+                            const riskVal = scores[risk.severity] || 0;
+                            matchesSeverity = riskVal >= filterVal;
+                        }
+
+                        // Lifecycle phase matching
+                        const matchesStage = this.selectedStage === 'all' || risk.lifecycle.toLowerCase().includes(this.selectedStage.toLowerCase());
+
+                        return matchesSearch && matchesSeverity && matchesStage;
+                    });
+                },
+
+                hasControlMapping(risk, framework, code) {
+                    if (!risk || !risk[framework]) return false;
+                    return risk[framework].some(item => item.code === code);
+                },
+
+                getControlTitle(framework, code) {
+                    if (framework === 'saif') {
+                        return this.frameworksData.saif[code]?.title || '';
+                    } else if (framework === 'nist') {
+                        return this.frameworksData.nist[code]?.title || '';
+                    } else if (framework === 'owasp') {
+                        const db = this.activeTab === 'llm' ? this.frameworksData.owaspLlm : this.frameworksData.owaspMl;
+                        return db[code]?.title || '';
+                    }
+                    return '';
+                },
+
+                getTotalMappingsCount() {
+                    let total = 0;
+                    const combined = [...this.llmRisks, ...this.mlopsRisks];
+                    combined.forEach(risk => {
+                        total += (risk.saif?.length || 0) + (risk.nist?.length || 0) + (risk.owasp?.length || 0);
+                    });
+                    return total;
+                },
+
+                getSeverityBadgeClass(severity) {
+                    if (severity === 'Critical') return 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
+                    if (severity === 'High') return 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+                    return 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20';
+                },
+
+                getImplementationFixCode() {
+                    if (!this.selectedRisk) return "// No risk selected";
+                    
+                    const codeBlocks = {
+                        "LLM-01": `# Prompt Injection Mitigation (Input Validation Guard)
+import nemo_guardrails as rails
+
+def validate_llm_boundaries(user_prompt):
+    # Parse input through semantic safety gates
+    guard = rails.LLMGuard(policies=["jailbreak", "prompt_injection"])
+    result = guard.scan(user_prompt)
+    if result.is_blocked:
+        raise ValueError("Policy Exception: Semantic injection detected.")
+    return user_prompt`,
+
+                        "LLM-02": `# Output Filter for Sensitive Information Leaks
+import re
+
+def redact_sensitive_pii(model_output):
+    # Sanitize typical leak profiles
+    ssn_pattern = r'\\d{3}-\\d{2}-\\d{4}'
+    credit_card_pattern = r'\\b\\d{4}[- ]?\\d{4}[- ]?\\d{4}[- ]?\\d{4}\\b'
+    
+    clean_out = re.sub(ssn_pattern, "[REDACTED_SSN]", model_output)
+    clean_out = re.sub(credit_card_pattern, "[REDACTED_CARD]", clean_out)
+    return clean_out`,
+
+                        "LLM-03": `# Secure Fine-Tuning Ingestion Integrity Checks
+import hashlib
+
+def verify_dataset_integrity(filepath, expected_sha):
+    # Prevent malicious training dataset mutations in-transit
+    sha256_hash = hashlib.sha256()
+    with open(filepath, "rb") as f:
+        for byte_block in iter(lambda: f.read(4096), b""):
+            sha256_hash.update(byte_block)
+    
+    current_sha = sha256_hash.hexdigest()
+    if current_sha != expected_sha:
+        raise SecurityError("Dataset Tampering Alarm: Hash match mismatch!")`,
+
+                        "LLM-04": `# Isolation Sandboxing for Excessive Agency Protection
+def execute_agent_api(action, payload):
+    # Enforce Principle of Least Privilege execution boundary
+    allowed_actions = ["read_status", "query_log"]
+    if action not in allowed_actions:
+        raise PermissionError(f"Action '{action}' is blocked by Least Privilege boundaries.")
+    
+    # Run in detached sandbox wrapper
+    with secure_sandbox() as box:
+        return box.run(action, payload)`
+                    };
+
+                    // Return mapped code or a generic placeholder for MLOps/other risks
+                    return codeBlocks[this.selectedRisk.id] || `# Secure MLOps Framework Directive
+# Mapping: ${this.selectedRisk.id} -> SAIF/NIST controls
+
+def secure_mlops_pipeline_node():
+    # Enforce mutual TLS authentication & IAM access validations
+    validate_caller_identity()
+    verify_artifact_signature()
+    log_lineage_trace(audit_action="${this.selectedRisk.name}")
+    print("[INFO] Lifecycle Node Securing Succeeded.")`;
+                },
+
+                // FRAMEWORK DICTIONARY SECTIONS
+                frameworksData: {
+                    saif: {
+                        "SP1": { "title": "Secure Foundations", "description": "Expand strong security infrastructure foundations, securing model weights, code, and training infrastructure under Zero Trust policies." },
+                        "SP2": { "title": "Extend Detection/Response", "description": "Extend log collection, monitoring, threat intelligence, and malicious input detection telemetry to AI pipeline components." },
+                        "SP3": { "title": "Automate Defenses", "description": "Establish automated defense actions to continuously neutralize threats at rate and scale without human dependency." },
+                        "SP4": { "title": "Harmonize Controls", "description": "Ensure consistency of security controls and policies across multi-tenant infrastructures and pipeline integrations." },
+                        "SP5": { "title": "Adapt Controls", "description": "Apply feedback loops, threat intelligence updates, red-teaming, and model behavior tests continuously." },
+                        "SP6": { "title": "Simplify Compliance", "description": "Incorporate clear document traces, automated SBOMs, and compliance verification into the deployment architecture." }
+                    },
+                    nist: {
+                        "GV": { "title": "GOVERN", "description": "Cultivate a solid, active risk management culture, setting clear policies, responsibilities, and third-party AI assessment protocols." },
+                        "MP": { "title": "MAP", "description": "Define and contextualize AI system boundaries, analyzing user pathways, connected data, dependencies, and operational impact risks." },
+                        "ME": { "title": "MEASURE", "description": "Conduct regular validation testing on system accuracy, security vulnerabilities, safety borders, and behavioral anomalies." },
+                        "MG": { "title": "MANAGE", "description": "Execute active control playbooks, responding instantly to emergent anomalies, isolating risks, and mitigating failures." }
+                    },
+                    owaspLlm: {
+                        "LLM01": { "title": "Prompt Injection", "description": "Malicious inputs bypass limitations and control the LLM's operational logic." },
+                        "LLM02": { "title": "Insecure Output Handling", "description": "Lack of output filters allows downstream exploits like execution or system cross-site scripting." },
+                        "LLM03": { "title": "Training Data Poisoning", "description": "Malicious actors compromise fine-tuning/pre-training sets, introducing backdoors." },
+                        "LLM04": { "title": "Model Denial of Service", "description": "Adversaries trigger resource exhaustions by supplying highly intensive prompts." },
+                        "LLM05": { "title": "Supply Chain Vulnerabilities", "description": "Compromises through third-party base models, compromised containers, or malicious libraries." },
+                        "LLM06": { "title": "Sensitive Info Disclosure", "description": "System inadvertently spills confidential, PII, or proprietary assets via model output." },
+                        "LLM07": { "title": "Insecure Plugin Design", "description": "Connected plugins accept unstructured parameters without authentication or strict filtering." },
+                        "LLM08": { "title": "Excessive Agency", "description": "Autonomous agents execute actions without proper boundary layers or human supervision." },
+                        "LLM09": { "title": "Overreliance", "description": "Organizations accept model output as authoritative fact, leading to operational or safety errors." },
+                        "LLM10": { "title": "Model Theft", "description": "Unauthorized exfiltration, model logic copying, or weight harvesting by bad actors." }
+                    },
+                    owaspMl: {
+                        "ML01": { "title": "Input Data Poisoning", "description": "Tampering with training data distributions to bias outputs or degrade performance." },
+                        "ML02": { "title": "Model Inversion & Membership Inference", "description": "Reverse engineering techniques to extract sensitive details about the base training set." },
+                        "ML03": { "title": "Data Drift & Model Decay", "description": "System reliability and accuracy degrading due to real-world context changes over time." },
+                        "ML04": { "title": "Pipeline Poisoning", "description": "Unauthorized injection of compromised code into build orchestrators or container images." },
+                        "ML05": { "title": "Dependency Vulnerabilities", "description": "Integrating compromised base layers, Python/OS dependencies, or models." },
+                        "ML06": { "title": "Model Theft & Exfiltration", "description": "Direct theft of serialized model artifacts from repositories or live storage arrays." },
+                        "ML07": { "title": "Lack of Auditability & Lineage", "description": "Inability to recreate previous model versions or verify exactly which data produced specific weights." },
+                        "ML08": { "title": "Overprivileged Service Accounts", "description": "ML pipeline infrastructure operating with excessive system rights across networks." },
+                        "ML09": { "title": "Lack of Monitoring", "description": "Operating models in production without continuous anomaly detection or performance evaluation." },
+                        "ML10": { "title": "Adversarial Evasion", "description": "Deploying minute input perturbations that fool deep neural classifiers while remaining unnoticeable to humans." }
+                    }
+                },
+
+                // LLM COMPREHENSIVE DATASET
+                llmRisks: [
+                    {
+                        id: "LLM-01",
+                        name: "Prompt Injection (Direct/Indirect)",
+                        lifecycle: "Inference",
+                        severity: "Critical",
+                        description: "Adversaries manipulate LLM execution flow by injecting instruction strings directly into system prompts or indirectly via documents, emails, or web resources retrieved by the model.",
+                        impact: "System compromise, unauthorized tool use, confidential exfiltration, downstream command execution.",
+                        saif: [
+                            { code: "SP1", title: "Secure Foundations", implementation: "Strict separation of data and instruction channels using formatting schemas." },
+                            { code: "SP2", title: "Extend Detection", implementation: "Analyze user-supplied text with specific classifier models to flag anomalous prompts." },
+                            { code: "SP5", title: "Adapt Controls", implementation: "Perform regular adversarial purple-team testing to validate jailbreak boundary definitions." }
+                        ],
+                        nist: [
+                            { code: "MP", title: "MAP Risks", implementation: "Define context boundaries and identify potential external injection routes." },
+                            { code: "ME", title: "MEASURE Robustness", implementation: "Benchmark injection defense rates using standardized validation tools (e.g., Llama Guard)." },
+                            { code: "MG", title: "MANAGE Responses", implementation: "Restrict agent access privileges and implement rigorous verification rules." }
+                        ],
+                        owasp: [
+                            { code: "LLM01", title: "Prompt Injection", implementation: "Enforce strict separation between system guidelines and user parameters." },
+                            { code: "LLM02", title: "Insecure Output Handling", implementation: "Sanitize all LLM output strings prior to displaying in user environments." },
+                            { code: "LLM07", title: "Insecure Plugin Design", implementation: "Mandate human authorization steps for destructive or data-altering actions." }
+                        ]
+                    },
+                    {
+                        id: "LLM-02",
+                        name: "Sensitive Data Disclosure",
+                        lifecycle: "Training",
+                        severity: "High",
+                        description: "Model reveals private keys, PII, intellectual property, or confidential records included in its training or fine-tuning datasets, causing severe compliance or business damage.",
+                        impact: "Regulatory sanctions (GDPR/CCPA breaches), intellectual property compromise, trust loss.",
+                        saif: [
+                            { code: "SP1", title: "Secure Foundations", implementation: "Enforce data scrubbing, masking, and Differential Privacy (DP) training parameters." },
+                            { code: "SP4", title: "Harmonize Controls", implementation: "Standardize classification mechanisms and access control profiles on fine-tuning inputs." }
+                        ],
+                        nist: [
+                            { code: "MP", title: "MAP Boundaries", implementation: "Perform comprehensive scan evaluations of source data to isolate high-risk information." },
+                            { code: "MG", title: "MANAGE Safeguards", implementation: "Deploy post-processing filters (e.g., Microsoft Presidio) on outputs." }
+                        ],
+                        owasp: [
+                            { code: "LLM06", title: "Sensitive Info Disclosure", implementation: "Run strict PII scrubbers on outputs and restrict dataset ingestion scopes." }
+                        ]
+                    },
+                    {
+                        id: "LLM-03",
+                        name: "Training Data Poisoning (GenAI)",
+                        lifecycle: "Training",
+                        severity: "Critical",
+                        description: "Vulnerabilities introduced during custom model fine-tuning where an adversary corrupts files or feeds malicious instructions to bias outputs or introduce target backdoor anomalies.",
+                        impact: "System failure, security verification bypasses, model bias, and target output control.",
+                        saif: [
+                            { code: "SP1", title: "Secure Foundations", implementation: "Maintain tight identity access controls on training files and verify integrity hashes." },
+                            { code: "SP2", title: "Extend Detection", implementation: "Deploy statistical anomaly scanners on custom fine-tuning dataset matrices." }
+                        ],
+                        nist: [
+                            { code: "MP", title: "MAP Supply Chain", implementation: "Enforce digital verification processes on vendor model/data origins." },
+                            { code: "MG", title: "MANAGE Integrity", implementation: "Use only vetted, cryptographically-signed fine-tuning inputs." }
+                        ],
+                        owasp: [
+                            { code: "LLM03", title: "Training Data Poisoning", implementation: "Enforce data ingestion review steps and provenance tracing logs." }
+                        ]
+                    },
+                    {
+                        id: "LLM-04",
+                        name: "Excessive Agency & Integration Exploits",
+                        lifecycle: "Inference",
+                        severity: "High",
+                        description: "Providing automated agents with over-privileged service keys, raw execution parameters, or direct write permissions, enabling model mistakes or prompt injections to execute catastrophic system changes.",
+                        impact: "System destruction, directory wipes, privilege escalations, unauthorized API access.",
+                        saif: [
+                            { code: "SP1", title: "Secure Foundations", implementation: "Enforce Least Privilege rules for API endpoints linked to LLM plugins." },
+                            { code: "SP3", title: "Automate Defenses", implementation: "Sandboxing execution spaces to isolate errors from core networks." }
+                        ],
+                        nist: [
+                            { code: "MG", title: "MANAGE Authority", implementation: "Mandate human-in-the-loop authorization gates on high-impact write operations." }
+                        ],
+                        owasp: [
+                            { code: "LLM08", title: "Excessive Agency", implementation: "Enforce granular tool scopes and reject master/admin connection tokens." },
+                            { code: "LLM07", title: "Insecure Plugin Design", implementation: "Enforce schema validations on all inputs received from model plugins." }
+                        ]
+                    },
+                    {
+                        id: "LLM-05",
+                        name: "Base Model Supply Chain Risks",
+                        lifecycle: "Design",
+                        severity: "High",
+                        description: "Compromised third-party configurations, malicious model weights (e.g. pickled model archives harboring malicious payloads), or outdated package versions used during system design phases.",
+                        impact: "Malicious arbitrary code execution during loading, backdoor entryways, system compromise.",
+                        saif: [
+                            { code: "SP1", title: "Secure Foundations", implementation: "Use secure weight serialized files (like Safetensors) instead of unsafe serializations (like Pickle)." },
+                            { code: "SP6", title: "Simplify Compliance", implementation: "Incorporate automated vulnerability scanners and generate exhaustive SBOM tracking details." }
+                        ],
+                        nist: [
+                            { code: "GV", title: "GOVERN Vendors", implementation: "Enforce organizational compliance checklists for assessing external open-source assets." }
+                        ],
+                        owasp: [
+                            { code: "LLM05", title: "Supply Chain", implementation: "Harden environment build scopes, scan packages, and sign weights." }
+                        ]
+                    }
+                ],
+
+                // MLOps COMPREHENSIVE DATASET
+                mlopsRisks: [
+                    {
+                        id: "MLO-01",
+                        name: "CI/CD Training Pipeline Poisoning",
+                        lifecycle: "Training",
+                        severity: "High",
+                        description: "Adversaries gain access to build environments or code repositories, inserting malicious scripts or modifying data parameters during pipeline execution (e.g., Kubeflow, Airflow).",
+                        impact: "Compromised model behavior, arbitrary code execution inside internal build environments.",
+                        saif: [
+                            { code: "SP1", title: "Secure Foundations", implementation: "Enforce Multi-Factor Authentication (MFA) and granular IAM access controls on orchestration nodes." },
+                            { code: "SP3", title: "Automate Defenses", implementation: "Automate integrity scanners across CI/CD configurations to flag unauthorized modifications." }
+                        ],
+                        nist: [
+                            { code: "GV", title: "GOVERN Infrastructure", implementation: "Enforce segregation of duties between model developers and production build runners." },
+                            { code: "MG", title: "MANAGE Configurations", implementation: "Maintain infrastructure definitions via immutable version-controlled GitOps files." }
+                        ],
+                        owasp: [
+                            { code: "ML04", title: "Pipeline Poisoning", implementation: "Establish signed-commit protocols and enforce isolated network segments for run actions." },
+                            { code: "ML08", title: "Overprivileged Accounts", implementation: "Isolate container orchestration credentials from broader corporate network resources." }
+                        ]
+                    },
+                    {
+                        id: "MLO-02",
+                        name: "Data & Concept Drift",
+                        lifecycle: "Monitoring",
+                        severity: "Medium",
+                        description: "Systematic performance degradation over time due to divergences between model development parameters and real-world inference input characteristics, leading to false positives/negatives.",
+                        impact: "Unreliable automation decisions, security blind spots, business logic degradation.",
+                        saif: [
+                            { code: "SP2", title: "Extend Detection", implementation: "Deploy automated drift and metric threshold warning alarms on inference gateways." },
+                            { code: "SP5", title: "Adapt Controls", implementation: "Construct automated retraining triggers featuring comprehensive evaluation gates." }
+                        ],
+                        nist: [
+                            { code: "ME", title: "MEASURE Reliability", implementation: "Perform continuous statistical scoring evaluations against test dataset baselines." },
+                            { code: "MG", title: "MANAGE Integrity", implementation: "Reject outlier model outputs that diverge significantly from expected boundaries." }
+                        ],
+                        owasp: [
+                            { code: "ML03", title: "Data Drift", implementation: "Standardize validation checks and trigger alerts when dataset drift margins are exceeded." },
+                            { code: "ML09", title: "Lack of Monitoring", implementation: "Establish real-time health dashboards tracing data and prediction statistics." }
+                        ]
+                    },
+                    {
+                        id: "MLO-03",
+                        name: "Model Inversion & Membership Inference",
+                        lifecycle: "Inference",
+                        severity: "High",
+                        description: "Adversaries query model endpoints iteratively to reconstruct underlying sensitive training records or reverse-engineer intellectual property.",
+                        impact: "Proprietary training data exposure, corporate IP loss, competitive disadvantage.",
+                        saif: [
+                            { code: "SP1", title: "Secure Foundations", implementation: "Enforce strict query rate-limits and restrict verbose error parameters on API gateways." },
+                            { code: "SP5", title: "Adapt Controls", implementation: "Apply Differential Privacy noise mechanisms or output probability clipping." }
+                        ],
+                        nist: [
+                            { code: "ME", title: "MEASURE Extraction", implementation: "Conduct black-box adversarial tests to measure intellectual property leak risks." }
+                        ],
+                        owasp: [
+                            { code: "ML02", title: "Model Inversion", implementation: "Restrict precise output statistics and avoid returning raw gradient/probability values." },
+                            { code: "ML06", title: "Model Theft", implementation: "Obfuscate internal class mappings and audit batch inference attempts." }
+                        ]
+                    },
+                    {
+                        id: "MLO-04",
+                        name: "Insecure Model Registry Deserialization",
+                        lifecycle: "Registry",
+                        severity: "Critical",
+                        description: "Uploading insecure serialized artifacts (such as legacy Pickle binary files) to internal registries. Loading these models can trigger arbitrary shell code execution.",
+                        impact: "Full server compromise, lateral network movement, ransomware injection.",
+                        saif: [
+                            { code: "SP1", title: "Secure Foundations", implementation: "Enforce strict RBAC on registry storage layers and implement automated static file scans." },
+                            { code: "SP4", title: "Harmonize Controls", implementation: "Establish pipeline-wide mandates for modern serialization formats." }
+                        ],
+                        nist: [
+                            { code: "MG", title: "MANAGE Assets", implementation: "Automatically block unverified models from being promoted to production registries." }
+                        ],
+                        owasp: [
+                            { code: "ML06", title: "Model Theft", implementation: "Encrypt model weights at rest using corporate-managed hardware security module keys." },
+                            { code: "ML05", title: "Dependency Vulns", implementation: "Perform continuous container scan passes to verify deep package safety." }
+                        ]
+                    },
+                    {
+                        id: "MLO-05",
+                        name: "Adversarial Evasion / Perturbation",
+                        lifecycle: "Inference",
+                        severity: "Medium",
+                        description: "An adversary alters inputs slightly (such as injecting imperceptible pixel changes in images) to deceive classification thresholds while remaining undetected by human inspectors.",
+                        impact: "Security filter bypasses, target classification spoofing, transaction abuse.",
+                        saif: [
+                            { code: "SP2", title: "Extend Detection", implementation: "Utilize input pre-processing techniques to strip noise patterns before classification execution." },
+                            { code: "SP5", title: "Adapt Controls", implementation: "Incorporate adversarial validation examples during model robust training phases." }
+                        ],
+                        nist: [
+                            { code: "ME", title: "MEASURE Vulnerabilities", implementation: "Score model boundary resilience using Adversarial Robustness validation suites." }
+                        ],
+                        owasp: [
+                            { code: "ML01", title: "Input Poisoning", implementation: "Enforce input validation constraints and utilize strict format filtering checks." },
+                            { code: "ML10", title: "Adversarial Evasion", implementation: "Regularly test classifiers with synthetic perturbation arrays to identify weak boundaries." }
+                        ]
+                    },
+                    {
+                        id: "MLO-06",
+                        name: "Lack of Auditing & Lineage Verification",
+                        lifecycle: "Monitoring",
+                        severity: "Medium",
+                        description: "Failing to retain reproducible traces connecting model binaries directly to training code, parameters, environment states, and validation logs.",
+                        impact: "Regulatory compliance failures, operational debugging failures, forensic blind spots.",
+                        saif: [
+                            { code: "SP4", title: "Harmonize Controls", implementation: "Integrate model registry metadata tracking directly into corporate audit frameworks." },
+                            { code: "SP6", title: "Simplify Compliance", implementation: "Generate automated immutable software bills of materials (SBOM) on build phases." }
+                        ],
+                        nist: [
+                            { code: "GV", title: "GOVERN Lineage", implementation: "Maintain strict governance records detailing structural modifications and authorization events." },
+                            { code: "MP", title: "MAP Systems", implementation: "Document pipeline dependencies to guarantee end-to-end data provenance tracking." }
+                        ],
+                        owasp: [
+                            { code: "ML07", title: "Lack of Auditability", implementation: "Utilize immutable lineage engines (e.g., MLflow, DVC) to trace execution history." }
+                        ]
+                    }
+                ]
+            }
+        }
+    </script>
+</body>
+</html>
